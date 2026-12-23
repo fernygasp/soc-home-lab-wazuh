@@ -55,4 +55,4 @@ This lab was built as part of my preparation for the **TryHackMe Security Analys
 
 ## About
 
-Transitioning into a Junior SOC Analyst role. Connect with me on [LinkedIn](www.linkedin.com/in/fernando-gasparini-144671406).
+Transitioning into a Junior SOC Analyst role. Connect with me on [LinkedIn](https://www.linkedin.com/in/fernando-gasparini-144671406).
