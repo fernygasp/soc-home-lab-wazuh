@@ -38,16 +38,18 @@ Full setup details: [`infrastructure/lab-v2-infrastructure.md`](infrastructure/l
 | [CASE002](investigations/case-002-network-connections/report.md) | Unusual Network Connections (mDNS) | T1571 | False positive — Sysmon config tag explained, no threat |
 | [CASE003 — Part 1](investigations/case-003-bruteforce-detection/part1-rdp-attempt.md) | RDP Brute Force Attempt | T1110, T1021.001 | Attack unsuccessful — blocked by Network Level Authentication |
 | [CASE003 — Part 2](investigations/case-003-bruteforce-detection/part2-ssh-detection.md) | SSH Brute Force — Detection Threshold Analysis | T1110, T1078 | Attack successful — detected via a 3-tier correlation escalation, no automatic response configured |
+| [CASE004](investigations/case-004-atomic-persistence/report.md) | Simulated Persistence (Atomic Red Team) | T1547.001, T1053.005 | Mixed — precise detection for Registry Run Key, noisy/mis-mapped for Scheduled Task |
 
 ## Key Findings Across the Lab
 
 - Detection rules in Wazuh are frequency-based: a handful of failed logins produces only low-severity noise, while sustained attempts escalate through intermediate correlation rules before reaching a high-severity, actionable alert (CASE003 — Part 2).
 - A modern Windows security control (NLA) can fully block automated brute-force tooling before credentials are ever submitted — not every failed attack is a detection failure (CASE003 — Part 1).
 - MITRE ATT&CK tags present in Sysmon telemetry originate from the Sysmon configuration itself, not from Wazuh's detection engine — an important distinction when writing incident reports (CASE002).
+- The same simulated action can trigger multiple Wazuh rules with inconsistent MITRE accuracy, and a rule's severity level alone is not a reliable triage signal — a benign PowerShell test file triggered the highest-severity alert in the entire lab (CASE004).
 
 ## Tech Stack
 
-`Wazuh 4.14` · `Sysmon` · `Ubuntu Server 24.04` · `Windows 11` · `Kali Linux` · `VirtualBox` · `Hydra` · `Ncrack`
+`Wazuh 4.14` · `Sysmon` · `Ubuntu Server 24.04` · `Windows 11` · `Kali Linux` · `VirtualBox` · `Hydra` · `Ncrack` . `Atomic Red Team`
 
 ## Certification
 
