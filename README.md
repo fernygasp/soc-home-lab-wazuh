@@ -49,7 +49,7 @@ Full setup details: [`infrastructure/lab-v2-infrastructure.md`](infrastructure/l
 
 ## Tech Stack
 
-`Wazuh 4.14` · `Sysmon` · `Ubuntu Server 24.04` · `Windows 11` · `Kali Linux` · `VirtualBox` · `Hydra` · `Ncrack` . `Atomic Red Team`
+`Wazuh 4.14` · `Sysmon` · `Ubuntu Server 24.04` · `Windows 11` · `Kali Linux` · `VirtualBox` · `Hydra` · `Ncrack` · `Atomic Red Team`
 
 ## Certification
 
