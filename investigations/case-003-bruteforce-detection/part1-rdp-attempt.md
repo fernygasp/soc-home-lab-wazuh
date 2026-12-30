@@ -1,11 +1,11 @@
 # SECURITY INVESTIGATION REPORT
 
 **Case ID:** SOC-CASE-003 (Part 1 of 2)
-**Title:** RDP Brute Force Attack Attempt — Blocked by Network Level Authentication
+**Title:** RDP Brute Force Attack Attempt — No Session Obtained with NLA Enabled
 **Analyst:** Junior SOC Analyst
 **Date:** December 22, 2026
 **Status:** Closed
-**Final Classification:** Attack Attempt Unsuccessful — Target Protected by NLA
+**Final Classification:** No RDP Session Obtained — Valid Password Identified, NLA Likely Cause of Later Tool Failures
 **SIEM:** Wazuh 4.14
 
 ---
@@ -14,11 +14,11 @@
 
 This investigation simulated a brute force attack against the RDP service (TCP port 3389) of the Lab v2 Windows 11 endpoint, using a Kali Linux attacker VM on an isolated internal network.
 
-Two widely used brute force tools, Hydra and Ncrack, were used against the target. Both failed to complete the RDP authentication handshake. A legitimate RDP client (FreeRDP / `xfreerdp`) was used to confirm that the service itself was reachable and correctly configured.
+Two widely used brute force tools, Hydra and Ncrack, were used against the target. In its first run, Hydra identified the valid password but reported that the account was not active for remote desktop. After the account was added to the *Remote Desktop Users* group, neither Hydra nor Ncrack could complete the RDP connection. A legitimate RDP client (FreeRDP / `xfreerdp`) was used to confirm that the service itself was reachable and correctly configured.
 
-The investigation concluded that **Network Level Authentication (NLA)**, enabled by default on the target, requires a pre-authentication step that neither Hydra's nor Ncrack's RDP modules currently support. As a result, the simulated attack could not reach the point of submitting credentials.
+**Network Level Authentication (NLA)** was enabled on the target and is the likely cause of these later failures. This was not isolated by a control test with NLA disabled, and the result of the first Hydra run shows that NLA did not prevent password guessing in every case.
 
-No successful or partial authentication occurred during this test. The endpoint's RDP exposure, as configured, resisted automated brute force attempts from both tools used.
+Neither brute force tool obtained an RDP session. However, the valid password was identified, so the test account's credential must be considered exposed.
 
 ## 2. Objective
 
@@ -88,15 +88,19 @@ To rule out a network, firewall, or misconfiguration issue, the following checks
 - `ping` from the attacker VM — reachable.
 - `xfreerdp /v:10.42.0.160 /u:labuser /p:Password123` — **connection succeeded**.
 
-This confirmed that the RDP service was reachable, correctly configured, and that the credential (`labuser` / `Password123`) was valid. The failure was isolated to the brute force tools' RDP implementations, not to the network or the target configuration.
+This confirmed that the RDP service was reachable, correctly configured, and that the credential (`labuser` / `Password123`) was valid. The failure was therefore more likely related to how the brute force tools handle RDP than to the network or the service itself.
 
-## 5. Root Cause
+## 5. Likely Cause
 
 ```powershell
 (Get-WmiObject -Class Win32_TSGeneralSetting -Namespace root\cimv2\terminalservices -Filter "TerminalName='RDP-tcp'").UserAuthenticationRequired
 ```
 
-This confirmed that **Network Level Authentication (NLA)** was enabled on the target. NLA requires the client to authenticate before a full RDP session is established. `xfreerdp` implements this negotiation; Hydra's and Ncrack's RDP modules, at the versions used, do not.
+This confirmed that **Network Level Authentication (NLA)** was enabled on the target. NLA requires the client to authenticate before a full RDP session is established. `xfreerdp` completed this negotiation; Hydra (second run) and Ncrack did not.
+
+**Limitation:** NLA is the likely cause, not a confirmed one. The first Hydra run identified the valid password, which indicates that at least one credential was evaluated by the target. Hydra's RDP module is also marked as experimental, so a tool problem cannot be excluded.
+
+**Test needed to confirm it:** repeat the same Hydra and Ncrack commands with NLA disabled on the isolated VM, with all other settings unchanged, then re-enable NLA. If the tools work only with NLA disabled, the cause is confirmed.
 
 ## 6. MITRE ATT&CK Mapping
 
@@ -105,28 +109,29 @@ This confirmed that **Network Level Authentication (NLA)** was enabled on the ta
 | T1110 | Brute Force |
 | T1021.001 | Remote Services: Remote Desktop Protocol |
 
-Technique T1110 was attempted but did not succeed in reaching the credential-submission stage, due to the NLA control described above.
+Technique T1110 was partially successful: the first Hydra run identified the valid password, but no RDP session (T1021.001) was obtained by the brute force tools.
 
 ## 7. Findings
 
 1. The RDP service was reachable and correctly configured on the isolated network segment.
 2. The test credential (`labuser` / `Password123`) was valid and could authenticate using a standards-compliant RDP client.
-3. Both Hydra and Ncrack failed to complete the RDP authentication handshake against a target with NLA enabled.
-4. No failed or successful logon attempt from the brute force tools reached the point of being evaluated by Windows authentication, and therefore no related Sysmon or Wazuh telemetry was generated by Hydra or Ncrack.
-5. NLA functioned as an effective control against this class of automated brute force tooling.
+3. The first Hydra run identified the valid password, while the account was not yet allowed to use Remote Desktop. The second Hydra run and Ncrack failed to complete the connection.
+4. No Sysmon or Wazuh telemetry related to the brute force tools was documented in this case. Because the first run appears to have reached credential evaluation, the Windows Security log (Event IDs 4624 and 4625) should be checked before concluding that no logon events were generated.
+5. NLA is the likely reason for the later tool failures, but its effect was not isolated by a control test.
 
 ## 8. Analyst Conclusion
 
-The simulated brute force attack against RDP did not succeed, not because the target was unreachable or misconfigured, but because a standard Windows security control (NLA) prevented the attacking tools from completing authentication. This is treated as a successful demonstration of a working control rather than a failed test.
+The simulated brute force attack did not produce an RDP session, although the target was reachable and the service worked with a legitimate client. NLA is the most likely explanation for the failures after the first run. The attack cannot be described as fully blocked, because the first Hydra run had already identified the valid password.
 
-**Final Classification: ATTACK ATTEMPT UNSUCCESSFUL — TARGET PROTECTED BY NLA**
+**Final Classification: NO RDP SESSION OBTAINED — VALID PASSWORD IDENTIFIED, NLA LIKELY CAUSE OF LATER TOOL FAILURES**
 
-**Recommended Disposition:** Keep NLA enabled on all RDP-exposed endpoints. Proceed with an SSH-based brute force simulation (Part 2) to continue the detection and alerting investigation for the T1110 technique.
+**Recommended Disposition:** Keep NLA enabled on all RDP-exposed endpoints, but do not rely on it alone: use strong passwords and an account lockout policy. Repeat the test with NLA disabled to confirm the cause. Proceed with an SSH-based brute force simulation (Part 2) to continue the detection and alerting investigation for the T1110 technique.
 
 ## 9. Lessons Learned
 
 - Not every unsuccessful test is a failed investigation: understanding *why* an attack did not work is itself a finding.
 - Brute force tooling varies in protocol support; a single failed tool does not confirm a target is invulnerable, and a single successful client does not confirm a target is vulnerable.
+- Contradictory results must be explained, not ignored: one early success from a tool can change the conclusion of the whole case.
 - Validating a target with a legitimate client is a necessary step before concluding that an attack tool's failure reflects a security control, rather than a lab misconfiguration.
 - Remote PowerShell sessions can run with a filtered access token for local (non-built-in) administrator accounts; some administrative operations must be performed from the local console or require `LocalAccountTokenFilterPolicy` to be configured.
 

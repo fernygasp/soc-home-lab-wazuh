@@ -12,7 +12,7 @@
 
 ## 1. Executive Summary
 
-Following the unsuccessful RDP brute force attempt documented in Part 1 (blocked by Network Level Authentication), this investigation simulated a brute force attack against the SSH service (TCP port 22) of the Wazuh manager itself, using a dedicated low-privilege test account.
+Following the unsuccessful RDP brute force attempt documented in Part 1 (no RDP session obtained, with Network Level Authentication as the likely cause), this investigation simulated a brute force attack against the SSH service (TCP port 22) of the Wazuh manager itself, using a dedicated low-privilege test account.
 
 Unlike the RDP test, the SSH attack **succeeded**: a Kali Linux attacker correctly guessed the test account's password. The investigation's focus then shifted from "can the attack succeed" to "how reliably, and at what volume, does the SIEM detect it."
 
@@ -190,7 +190,7 @@ The SSH brute force attack succeeded against a deliberately weak test account, a
 
 - Testing a detection rule requires testing its edges, not just its presence: a single successful trigger does not describe the rule's actual sensitivity, and a "detected" verdict can hide several layers of escalation worth documenting separately.
 - Low-severity, high-volume background alerts (level 5), early-warning correlation alerts (level 10), and rare, high-severity confirmed-compromise alerts (level 12) serve different purposes in a SOC workflow; distinguishing all three is a core triage skill, not just telling "noise" from "signal."
-- A scoped, reversible configuration exception (`Match User`) is the correct way to create a controlled test condition without weakening the system's real security posture — the same principle used in Part 1 when confirming NLA's role, applied here in reverse (creating a deliberate exception rather than confirming an existing control).
+- A scoped, reversible configuration exception (`Match User`) is the correct way to create a controlled test condition without weakening the system's real security posture — and it must be removed and verified at the end of the test.
 - Using a distinct, known source IP for manual/administrative test actions makes it possible to cleanly separate "me testing" from "the simulated attacker" in the evidence, which matters for an investigation report's credibility.
 - A tool's own flags change the evidence it leaves behind: Hydra without `-f` kept attacking after already finding a valid password, producing failed-login alerts that trail the success — worth noting before concluding that failures after a success indicate a second, separate attacker.
 
