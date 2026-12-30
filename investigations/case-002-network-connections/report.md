@@ -86,6 +86,12 @@ As a result, these events were not displayed in the Threat Hunting graphical int
 
 This finding demonstrates the difference between event collection and alert generation in Wazuh.
 
+**MITRE ATT&CK tag in the Sysmon events:**
+
+The `RuleName` field of these events contained `technique_id=T1571,technique_name=Non-Standard Port` (see CASE002-01).
+
+This tag comes from the Sysmon configuration, not from a Wazuh detection. Port 5353 is the standard mDNS port, and the traffic was consistent with local network discovery. The tag was therefore assessed as a false positive and not as evidence of T1571.
+
 ### 5.2 SSH Connection – TCP Port 22
 
 An SSH network connection was identified:
@@ -136,6 +142,7 @@ The investigation established that:
 4. UDP/mDNS traffic did not generate security alerts and was not visible in the Threat Hunting interface used during the investigation.
 5. The SSH connection to the Ubuntu Wazuh server was authorized laboratory activity.
 6. No security alerts were identified for the examined connections.
+7. The T1571 tag on the mDNS events came from the Sysmon configuration and did not indicate malicious activity.
 
 ## 8. Conclusion
 
@@ -164,7 +171,7 @@ No malicious activity was identified in the examined evidence.
 
 ## 10. Evidence Files
 
-Screenshots are stored in the case's `Screenshots` directory.
+Screenshots are stored in the case's `screenshots` directory.
 
 Confirmed evidence files include:
 

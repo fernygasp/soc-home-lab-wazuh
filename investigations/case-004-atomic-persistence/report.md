@@ -120,7 +120,7 @@ So a correctly-mapped alert for T1053.005 does exist — but it is built on a ve
 
 ### 6.3 Setup-phase false positive (T1105, critical)
 
-Worth flagging separately because of its severity: rule 92213 fires at the **highest level Wazuh offers (15/15)**, is configured to trigger email notification (`rule.mail: true`), and is mapped to a Command-and-Control technique (T1105) — yet it was triggered by a benign unit-test script shipped with a standard PowerShell module. The rule's heuristic (file type + "suspicious" temp path) has no awareness of process lineage or digital signature, so it cannot distinguish a dropped payload from routine package-manager/test-framework activity. In a production SOC this would be the kind of alert that trains analysts to distrust "critical" severity labels over time.
+Worth flagging separately because of its severity: rule 92213 fires at **level 15, one step below the maximum of Wazuh's 0–16 scale**, is configured to trigger email notification (`rule.mail: true`), and is mapped to a Command-and-Control technique (T1105) — yet it was triggered by a benign unit-test script shipped with a standard PowerShell module. The rule's heuristic (file type + "suspicious" temp path) has no awareness of process lineage or digital signature, so it cannot distinguish a dropped payload from routine package-manager/test-framework activity. In a production SOC this would be the kind of alert that trains analysts to distrust "critical" severity labels over time.
 
 ## 7. MITRE ATT&CK Mapping
 
@@ -136,7 +136,7 @@ Worth flagging separately because of its severity: rule 92213 fires at the **hig
 1. Unlike CASE002, where a Sysmon MITRE tag had no corresponding Wazuh rule at all, this case shows Wazuh's Sysmon ruleset **does** implement dedicated, independently-mapped rules for both T1547.001 and T1053.005 — the "tag-only, no alert" gap does not apply here.
 2. Detection quality differs sharply between the two techniques: T1547.001 is precise and low-noise; T1053.005 is technically correct but operationally unusable without further tuning or correlation.
 3. The same underlying action can trigger multiple Wazuh rules built from different Sysmon event types, with **inconsistent MITRE accuracy** between them (92032 vs 92154) — relying on a single alert's `rule.mitre.id` is not sufficient to confirm or rule out a technique.
-4. A legitimate software dependency (Pester test script) triggered the **highest-severity, email-notifying** rule in the ruleset (92213) — a false positive with outsized alert-fatigue potential precisely because of its severity label.
+4. A legitimate software dependency (Pester test script) triggered a **critical-severity (level 15), email-notifying** rule (92213) — a false positive with outsized alert-fatigue potential precisely because of its severity label.
 5. No active response is configured for any of these rules (consistent with the finding already documented in CASE003 Part 2) — detection exists, but no automated containment follows it.
 
 ## 9. Analyst Conclusion
